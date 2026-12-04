@@ -38,7 +38,7 @@ export default definePlugin({
   platforms: ['linux', 'darwin', 'win32'],
   languages: LANGUAGES,
   permissions: { network: [...new Set(PROVIDER_IDS.flatMap((id) => PROVIDERS[id].hosts))] },
-  resources: { memoryMb: 10, cpu: 'low' },
+  resources: { memoryMb: 30, cpu: 'low' },
   widgets: [now, chart, windows],
   sources: [pricesSource],
 });
