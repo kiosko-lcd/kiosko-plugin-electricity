@@ -98,8 +98,14 @@ function render(g: Graphics, ctx: Ctx): void {
 
   // One line: the best one.
   if (box.h < 46) {
-    const size = clamp(Math.round(box.h * 0.62), MIN_PX, 22);
-    drawRow(g, ctx, rows[0]!, box, size, false, true);
+    const best = rows[0]!;
+    let size = clamp(Math.round(box.h * 0.62), MIN_PX, 22);
+    // Too narrow for both at that size (a 12-hour range is long): the price and the time
+    // shrink together, rather than the time alone until it is cut ("2:00 PM–4:0…").
+    const f = { size, family: theme.fonts.sansBold };
+    const need = kit.measureTracked(g, best.price, f) + kit.measureTracked(g, best.range, f) + size * 0.6;
+    if (need > box.w) size = Math.max(MIN_PX, Math.floor((size * box.w) / need));
+    drawRow(g, ctx, best, box, size, false, true);
     return;
   }
   const s = clamp(Math.round(Math.min(box.h * 0.08, box.w / 16)), MIN_PX, 20);
