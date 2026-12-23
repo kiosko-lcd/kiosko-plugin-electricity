@@ -59,7 +59,7 @@ export function windowRows(ctx: Ctx, data: PriceData, durationMs: number, count:
 function drawRow(g: Graphics, ctx: Ctx, r: WindowRow, box: { x: number; y: number; w: number; h: number }, size: number, two: boolean, best: boolean): void {
   const { kit, theme } = ctx;
   const c = theme.colors;
-  const small = clamp(Math.round(size * 0.62), MIN_PX, 20);
+  const small = clamp(Math.round(size * 0.62), MIN_PX, Math.max(20, Math.round(size * 0.5)));
   const block = two ? size + small * 1.45 : size;
   const top = box.y + (box.h - block) / 2;
   const base = top + size * 0.86;
@@ -72,8 +72,8 @@ function drawRow(g: Graphics, ctx: Ctx, r: WindowRow, box: { x: number; y: numbe
   const pick = (w: number) => (!two && kit.measureTracked(g, withDay, fWhen) <= w ? withDay : r.range);
   if (room >= size * 3) {
     kit.drawTracked(g, r.price, box.x + box.w, base, fPrice);
-    // On one line, a time a bit smaller rather than cut ("2:00 PM–4:…").
-    const fit = two ? fWhen : { ...fWhen, size: kit.fitSize(g, pick(room), room, fWhen, Math.max(MIN_PX, Math.round(size * 0.75))) };
+    // A time a bit smaller rather than cut ("2:00 PM–4:…").
+    const fit = { ...fWhen, size: kit.fitSize(g, pick(room), room, fWhen, Math.max(MIN_PX, Math.round(size * 0.75))) };
     kit.drawTracked(g, kit.truncate(g, pick(room), room, fit), box.x, base, fit);
   } else {
     kit.drawTracked(g, kit.truncate(g, pick(box.w), box.w, fWhen), box.x, base, fWhen);
@@ -108,8 +108,10 @@ function render(g: Graphics, ctx: Ctx): void {
     drawRow(g, ctx, best, box, size, false, true);
     return;
   }
-  const s = clamp(Math.round(Math.min(box.h * 0.08, box.w / 16)), MIN_PX, 20);
-  const foot = clamp(Math.round(s * 0.85), MIN_PX, 16);
+  // The ceilings of the text are those of a tile of a panel; a bigger one raises them.
+  const k = clamp(Math.min(box.w / 480, box.h / 260), 1, 3);
+  const s = clamp(Math.round(Math.min(box.h * 0.08, box.w / 16)), MIN_PX, 20 * k);
+  const foot = clamp(Math.round(s * 0.85), MIN_PX, 16 * k);
   const headH = box.h >= 80 ? Math.round(s * 1.7) : 0;
   const footH = box.h >= 170 ? Math.round(foot * 1.7) : 0;
   const area = { x: box.x, y: box.y + headH, w: box.w, h: box.h - headH - footH };
@@ -124,12 +126,12 @@ function render(g: Graphics, ctx: Ctx): void {
   if (cols > 1) {
     const gutter = Math.round(s * 1.5);
     const colW = (area.w - gutter * (cols - 1)) / cols;
-    const size = clamp(Math.round(Math.min(area.h * 0.36, colW / 9)), MIN_PX, 40);
+    const size = clamp(Math.round(Math.min(area.h * 0.36, colW / 9)), MIN_PX, 40 * k);
     const two = area.h >= size * 2.2;
     rows.forEach((r, i) => drawRow(g, ctx, r, { x: area.x + i * (colW + gutter), y: area.y, w: colW, h: area.h }, size, two, i === 0));
   } else {
     const fit = Math.max(1, Math.min(rows.length, Math.floor(area.h / (MIN_PX * 1.6))));
-    const size = clamp(Math.round(Math.min((area.h / fit) * 0.42, box.w / 10.5)), MIN_PX, 40);
+    const size = clamp(Math.round(Math.min((area.h / fit) * 0.42, box.w / 10.5)), MIN_PX, 40 * k);
     // Rows no taller than they need, from the top: a tall tile doesn't spread them thin.
     const rowH = Math.min(area.h / fit, size * 2.9);
     const two = rowH >= size * 2.25;
